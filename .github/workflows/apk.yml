@@ -1,0 +1,22 @@
+name: Gerar APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config build
+          cp -r /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
+          cp -r /root/.config/godot ~/.config/
+          keytool -genkeypair -keystore /tmp/d.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname CN=Debug
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/tmp/d.keystore GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --import
+          godot --headless --export-debug Android build/ultima-zona.apk
+          test -f build/ultima-zona.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultima-zona-apk
+          path: build/ultima-zona.apk
